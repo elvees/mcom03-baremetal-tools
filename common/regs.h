@@ -116,6 +116,8 @@ static inline uint32_t c0_get(uint32_t reg, uint32_t sel)
 #define ROM_BASE	     (SERVICE_BASE + 0xc00000)
 #define SERVICE_RISC0_VMMU   (SERVICE_BASE + 0xd04000)
 
+#define SERVICE_UCG_CTRL6 (SERVICE_UCG + 0x18) // MFBSP1_CLK
+
 #define ROM_REVISION	     (ROM_BASE + 0x530)
 #define ROM_REVISION_MCOM03  0x1
 #define ROM_REVISION_MCOM03R 0x2
@@ -134,6 +136,7 @@ static inline uint32_t c0_get(uint32_t reg, uint32_t sel)
 #define LSP0_UCG2      (LSP0_BASE + 0x90000)
 #define LSP0_UCG_CTRL0 (LSP0_UCG2) // SYS_CLK
 #define LSP0_UCG_CTRL5 (LSP0_UCG2 + 0x14) // I2C0_CLK
+#define LSP0_UCG_CTRL6 (LSP0_UCG2 + 0x18) // GPIO_DBCLK
 
 #define LSP1_BASE    0x01700000
 #define UART0_BASE   (LSP1_BASE + 0x50000)
@@ -151,6 +154,8 @@ static inline uint32_t c0_get(uint32_t reg, uint32_t sel)
 #define GPIO1_SWPORTD_DDR (GPIO1_BASE + 0x28)
 #define GPIO1_SWPORTD_CTL (GPIO1_BASE + 0x2c)
 
+#define LSP1_UCG_CTRL1 (LSP1_UCG + 0x04) // I2C1_CLK
+#define LSP1_UCG_CTRL3 (LSP1_UCG + 0x0C) // I2C3_CLK
 #define LSP1_UCG_CTRL4 (LSP1_UCG + 0x10) // GPIO_DBCLK
 #define LSP1_UCG_CTRL6 (LSP1_UCG + 0x18) // UART_CLK
 #define LSP1_UCG_CTRL7 (LSP1_UCG + 0x1c) // TIMERS
