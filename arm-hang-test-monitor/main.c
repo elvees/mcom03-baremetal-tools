@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright 2025 RnD Center "ELVEES", JSC
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -30,6 +31,26 @@
 #define TEST_JTAG_SYNC_MAGIC	     0x87654321
 #define TEST_MAX_ITERS_DEFAULT	     20
 #define TEST_MAX_ITERS_OVERRIDE_ADDR 0xf010
+
+struct led {
+	uint32_t gpio_ctrl;
+	uint8_t gpio_bank;
+	uint8_t gpio_pin;
+	bool enable;
+};
+
+#if defined(BOARD_ELVMC03SMARC_R1)
+#define LEDS
+struct led led_red = { GPIO0, GPIO_BANK_C, 3, 1 };
+struct led led_green = { GPIO0, GPIO_BANK_B, 1, 1 };
+struct led led_blue = { GPIO0, GPIO_BANK_D, 7, 1 };
+#elif defined(BOARD_ELVMC03SMARC_R3)
+#define LEDS
+/* Active low LEDs */
+struct led led_red = { GPIO1, GPIO_BANK_D, 2, 0 };
+struct led led_green = { GPIO1, GPIO_BANK_D, 3, 0 };
+struct led led_blue = { GPIO1, GPIO_BANK_D, 4, 0 };
+#endif
 
 /* Parameters that can be redefined externally in MDB scripts */
 int top_pll_nf = 43;
@@ -194,6 +215,18 @@ void mdelay_and_read_pll_status(uint32_t ms)
 	read_pll_status(ms * ticks_per_ms);
 }
 
+#ifdef LEDS
+static void gpio_led_cfg(struct led *led, bool enable)
+{
+	gpio_set_function(led->gpio_ctrl, led->gpio_bank, led->gpio_pin, GPIO_FUNC_GPIO);
+	gpio_set_direction(led->gpio_ctrl, led->gpio_bank, led->gpio_pin, GPIO_DIR_OUT);
+	gpio_set_value(led->gpio_ctrl,
+		       led->gpio_bank,
+		       led->gpio_pin,
+		       enable ? led->enable : !led->enable);
+}
+#endif
+
 int main(void)
 {
 	int i, ret;
@@ -248,36 +281,16 @@ int main(void)
 	val = REG(TEST_COUNTER_ADDR);
 	REG(TEST_COUNTER_ADDR) = val + 1;
 
-#ifdef BOARD_ELVMC03SMARC_R3
-	gpio_set_function_mask(GPIO1, GPIO_BANK_D, BIT(2) | BIT(3), GPIO_FUNC_GPIO);
-	gpio_set_direction_mask(GPIO1, GPIO_BANK_D, BIT(2) | BIT(3), GPIO_DIR_OUT);
+#ifdef LEDS
+	gpio_led_cfg(&led_blue, 0);
 
 	val = REG(TEST_FAIL_COUNTER_ADDR);
 	if (val == 0) {
-		gpio_set_value_mask(GPIO1, GPIO_BANK_D, 0xC, 0x4);
+		gpio_led_cfg(&led_green, 1);
+		gpio_led_cfg(&led_red, 0);
 	} else {
-		gpio_set_value_mask(GPIO1, GPIO_BANK_D, 0xC, 0x8);
-	}
-#endif
-
-#ifdef BOARD_ELVMC03SMARC_R1
-	gpio_set_function(GPIO0, GPIO_BANK_C, 3, GPIO_FUNC_GPIO);
-	gpio_set_function(GPIO0, GPIO_BANK_B, 1, GPIO_FUNC_GPIO);
-	gpio_set_function(GPIO0, GPIO_BANK_D, 7, GPIO_FUNC_GPIO);
-
-	gpio_set_direction(GPIO0, GPIO_BANK_C, 3, GPIO_DIR_OUT);
-	gpio_set_direction(GPIO0, GPIO_BANK_B, 1, GPIO_DIR_OUT);
-	gpio_set_direction(GPIO0, GPIO_BANK_D, 7, GPIO_DIR_OUT);
-
-	gpio_set_value(GPIO0, GPIO_BANK_D, 7, 0);
-
-	val = REG(TEST_FAIL_COUNTER_ADDR);
-	if (val == 0) {
-		gpio_set_value(GPIO0, GPIO_BANK_B, 1, 1);
-		gpio_set_value(GPIO0, GPIO_BANK_C, 3, 0);
-	} else {
-		gpio_set_value(GPIO0, GPIO_BANK_C, 3, 1);
-		gpio_set_value(GPIO0, GPIO_BANK_B, 1, 0);
+		gpio_led_cfg(&led_red, 1);
+		gpio_led_cfg(&led_green, 0);
 	}
 #endif
 	prev = REG(TEST_RESULT_ADDR);
