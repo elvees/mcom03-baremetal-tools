@@ -50,6 +50,12 @@ struct led led_blue = { GPIO0, GPIO_BANK_D, 7, 1 };
 struct led led_red = { GPIO1, GPIO_BANK_D, 2, 0 };
 struct led led_green = { GPIO1, GPIO_BANK_D, 3, 0 };
 struct led led_blue = { GPIO1, GPIO_BANK_D, 4, 0 };
+#elif defined(BOARD_ELVMC03CE_R3_2)
+#define LEDS
+/* Active low LEDs */
+struct led led_red = { GPIO1, GPIO_BANK_D, 0, 0 };
+struct led led_green = { GPIO1, GPIO_BANK_D, 1, 0 };
+struct led led_blue = { GPIO1, GPIO_BANK_D, 5, 0 };
 #endif
 
 /* Parameters that can be redefined externally in MDB scripts */
