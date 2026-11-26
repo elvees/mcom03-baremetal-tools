@@ -64,6 +64,7 @@ function(build_and_install target_name additional_compile_defs text_region)
     install(TARGETS ${target_name} DESTINATION .)
     install(FILES
         "${bin_file}"
+        ${PROJECT_SOURCE_DIR}/gpio-loopback-test-run.mdb
         DESTINATION .
     )
 endfunction()

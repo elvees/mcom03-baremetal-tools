@@ -50,6 +50,16 @@ static void init_hw()
 	gpio_set_function_mask(GPIO1, GPIO_BANK_B, BIT(6) | BIT(7), GPIO_FUNC_PERIPH);
 }
 
+/*
+ * Idle loop to prevent undefined behavior after main() returns.
+ * Serves as a breakpoint target to return control to the MDB debugger.
+ */
+__attribute__((noinline, noclone, noreturn, optimize("O0"))) void halt_forever()
+{
+	while (1)
+		__asm__ volatile("nop" ::: "memory");
+}
+
 int main()
 {
 	init_hw();
@@ -67,11 +77,7 @@ int main()
 	tap_run(cfg->cases, cfg->cases_count);
 
 error_infitite_loop:
-	while (1) {
-		for (volatile int i = 0; i < 10000; i++) {
-			asm volatile("nop");
-		}
-	}
+	halt_forever();
 
 	return 0;
 }

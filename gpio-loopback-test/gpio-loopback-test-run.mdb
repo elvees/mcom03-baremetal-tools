@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright 2026 RnD Center "ELVEES", JSC
+
+# MDB script to run gpio-loopback-test using JTAG
+
+pb python
+pb import os
+
+pb gpio_loopback_test_board_type = os.environ.get('GLT_BOARD_TYPE', "")
+pb gpio_loopback_test = os.environ.get('GLT_PATH', './gpio-loopback-test-jtag.elf')
+pb end
+
+py mdb.execute(f"loadelf {gpio_loopback_test}")
+py mdb.execute(f"set board_type {gpio_loopback_test_board_type}")
+
+hbp set halt_forever
+run
+hbp unset halt_forever
+
+quit
