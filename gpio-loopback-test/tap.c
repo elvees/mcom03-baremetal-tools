@@ -73,4 +73,5 @@ void tap_run(const struct tap_case *cases, const uint32_t cases_count)
 			c->tap_test_fn((const char *)c->args + j * c->arg_size);
 		}
 	}
+	uart_printf(UART0, "# TAP_END\n");
 }
