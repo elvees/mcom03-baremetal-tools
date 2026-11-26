@@ -2,26 +2,26 @@ cmake_minimum_required(VERSION 3.15)
 
 project(Gpio_Loopback_Test ASM C)
 
-include_directories(../common)
 
-set(REGIONS xip${XIP_NOM} ram)
-if(${CONFIG_ARCH} STREQUAL "aarch64")
-    set(REGIONS ${REGIONS} uboot)
+if(NOT DEFINED CONFIG_ARCH)
+    message(FATAL_ERROR "CONFIG_ARCH is not set!")
 endif()
 
-foreach(REGION IN ITEMS ${REGIONS})
-    if(${REGION} STREQUAL "uboot")
-        set(CONFIG_RAM_ADDR ${ELF_LOAD_ADDR})
-        set(CONFIG_REGION "ram")
-    else()
-        set(CONFIG_RAM_ADDR ${RAM_ADDR})
-        set(CONFIG_REGION ${REGION})
-    endif()
+set(CONFIG_RAM_ADDR ${RAM_ADDR})
 
-    set(FNAME gpio-loopback-test-${CONFIG_ARCH}-${REGION})
+function(build_and_install target_name additional_compile_defs text_region)
+    set(ld_script "${CMAKE_CURRENT_BINARY_DIR}/${target_name}.ld")
+    set(map_file  "${CMAKE_CURRENT_BINARY_DIR}/${target_name}.map")
+    set(dis_file  "${CMAKE_CURRENT_BINARY_DIR}/${target_name}.dis")
+    set(bin_file  "${CMAKE_CURRENT_BINARY_DIR}/${target_name}.bin")
 
-    add_executable(
-        ${FNAME}.elf
+    file(READ "${PROJECT_SOURCE_DIR}/link.ld.in" LD_CONTENT)
+    string(REPLACE "CONFIG_REGION" "${text_region}" LD_CONTENT "${LD_CONTENT}")
+    string(REPLACE "CONFIG_ARCH" "${CONFIG_ARCH}" LD_CONTENT "${LD_CONTENT}")
+    string(REPLACE "CONFIG_RAM_ADDR" "${CONFIG_RAM_ADDR}" LD_CONTENT "${LD_CONTENT}")
+    file(WRITE "${ld_script}" "${LD_CONTENT}")
+
+    add_executable(${target_name}
         ../common/start-${CONFIG_ARCH}.S
         main.c
         test_gpio_loopback.c
@@ -38,32 +38,36 @@ foreach(REGION IN ITEMS ${REGIONS})
         ../common/mfbsp.c
     )
 
-    set_target_properties(${FNAME}.elf
-        PROPERTIES LINK_FLAGS "-Wl,-Map=${FNAME}.map -T ${FNAME}.ld")
+    target_include_directories(${target_name} PRIVATE ../common)
 
-    add_custom_command(
-        TARGET ${FNAME}.elf PRE_BUILD
-        COMMAND cp ${PROJECT_SOURCE_DIR}/link.ld.in ${FNAME}.ld
-        COMMAND sed -i 's/CONFIG_REGION/${CONFIG_REGION}/g' ${FNAME}.ld
-        COMMAND sed -i 's/CONFIG_ARCH/${CONFIG_ARCH}/g' ${FNAME}.ld
-        COMMAND sed -i 's/CONFIG_RAM_ADDR/${CONFIG_RAM_ADDR}/g' ${FNAME}.ld
-        BYPRODUCTS ${FNAME}.ld ${FNAME}.map)
-
-    add_custom_command(TARGET ${FNAME}.elf POST_BUILD COMMAND ${CMAKE_OBJDUMP}
-        -S ${FNAME}.elf > ${FNAME}.dis
-        BYPRODUCTS ${FNAME}.dis)
-
-    add_custom_command(TARGET ${FNAME}.elf POST_BUILD COMMAND ${CMAKE_OBJCOPY}
-        -O binary ${FNAME}.elf ${FNAME}.bin
-        BYPRODUCTS ${FNAME}.bin)
-
-    if(NOT ${REGION} STREQUAL "uboot")
-    # Use system objcopy because objcopy from MIPS try to use 64-bit addresses
-        add_custom_command(TARGET ${FNAME}.elf POST_BUILD COMMAND objcopy
-            -O ihex ${FNAME}.elf ${FNAME}.hex
-            BYPRODUCTS ${FNAME}.hex)
+    if(additional_compile_defs)
+        target_compile_definitions(${target_name} PRIVATE ${additional_compile_defs})
     endif()
 
-    install(TARGETS ${FNAME}.elf DESTINATION .)
-    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${FNAME}.bin DESTINATION .)
-endforeach()
+    target_link_options(${target_name} PRIVATE
+        "-Wl,-Map=${map_file}"
+        "-T${ld_script}"
+    )
+    set_target_properties(${target_name} PROPERTIES
+        SUFFIX ".elf"
+        LINK_DEPENDS "${ld_script}"
+        ADDITIONAL_CLEAN_FILES "${map_file};${dis_file};${bin_file};${ld_script}"
+    )
+
+    add_custom_command(TARGET ${target_name} POST_BUILD
+        COMMAND ${CMAKE_OBJDUMP} -S $<TARGET_FILE:${target_name}> > "${dis_file}"
+        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${target_name}> "${bin_file}"
+        BYPRODUCTS "${dis_file}" "${bin_file}"
+        COMMENT "Generating disassembly and binary for ${target_name}"
+    )
+
+    install(TARGETS ${target_name} DESTINATION .)
+    install(FILES
+        "${bin_file}"
+        DESTINATION .
+    )
+endfunction()
+
+if(CONFIG_ARCH STREQUAL "mips")
+    build_and_install(gpio-loopback-test-jtag "" ram)
+endif()
