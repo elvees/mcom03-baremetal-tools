@@ -13,6 +13,7 @@ void test_rpi_gpio_loopback(const void *arg)
 	const struct test_rpi_gpio_loopback_arg *a = (const struct test_rpi_gpio_loopback_arg *)arg;
 	const struct gpio_pin_binding *bindings = rpi_gpio_get_bindings();
 
+	char *fmt_desc = "loopback RPI_GPIO%d -> RPI_GPIO%d";
 	enum rpi_gpio pin_in = a->in;
 	enum rpi_gpio pin_out = a->out;
 	bool expected = a->result;
@@ -41,7 +42,7 @@ void test_rpi_gpio_loopback(const void *arg)
 
 assert_check:
 	if (a->todo)
-		tap_todo(check, a->todo, "loopback %d -> %d", pin_out, pin_in);
+		tap_todo(check, a->todo, fmt_desc, pin_out, pin_in);
 	else
-		tap_ok(check, "loopback %d -> %d", pin_out, pin_in);
+		tap_ok(check, fmt_desc, pin_out, pin_in);
 }
