@@ -78,6 +78,11 @@ static void switch_intout_to_hi_z_mode_on_es8327()
 
 static void init_board_smarc_r3_0_0_smarccb_r3_3_0(void)
 {
+	/*
+	 * ELV-MC03-SMARC r3.0.0 supplies GPIO1 with 1v8
+	 */
+	REG(LSP1_URB_GPIO1_V18) = 0x1;
+
 	REG(LSP0_UCG_CTRL6) = 0x2; // GPIO0_DBCLK CLK_EN
 	REG(LSP1_UCG_CTRL3) = 0x2; // I2C3_CLK CLK_EN
 	REG(LSP1_UCG_CTRL1) = 0x2; // I2C1_CLK CLK_EN

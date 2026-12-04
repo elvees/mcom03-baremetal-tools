@@ -6,15 +6,18 @@
 pb python
 pb import os
 
-pb gpio_loopback_test_board_type = os.environ.get('GLT_BOARD_TYPE', "")
+pb gpio_loopback_test_board_type = os.environ.get('GLT_BOARD_TYPE', None)
 pb gpio_loopback_test = os.environ.get('GLT_PATH', './gpio-loopback-test-jtag.elf')
+pb mdb.execute(f"loadelf {gpio_loopback_test}")
+pb if gpio_loopback_test_board_type is not None:
+pb     mdb.execute(f"set board_type {gpio_loopback_test_board_type}")
 pb end
-
-py mdb.execute(f"loadelf {gpio_loopback_test}")
-py mdb.execute(f"set board_type {gpio_loopback_test_board_type}")
 
 hbp set halt_forever
 run
+py return_code = int(mdb.execute("show RISC.a0", to_string=True).split(' ')[2], 16)
 hbp unset halt_forever
+
+py print(f"RETURN CODE: {return_code}")
 
 quit

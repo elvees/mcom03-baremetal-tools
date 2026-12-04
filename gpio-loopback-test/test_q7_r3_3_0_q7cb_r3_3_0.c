@@ -43,6 +43,11 @@ static const struct tap_case tap_cases_q7_r3_3_0_q7cb_r3_3_0[] = {
 
 static void init_board_q7_r3_3_0_q7cb_r3_3_0(void)
 {
+	/*
+	 * ELV-MC03-Q7 r3.3.0 supplies GPIO1 with 3v3
+	 */
+	REG(LSP1_URB_GPIO1_V18) = 0x0;
+
 	REG(LSP0_UCG_CTRL6) = 0x2; // GPIO0_DBCLK CLK_EN
 
 	const struct gpio_pin_binding *bind = rpi_gpio_get_bindings();

@@ -9,6 +9,11 @@
 #include "tap.h"
 #include "board_config.h"
 
+enum halt_reason {
+	HALT_TEST_DONE = 0,
+	HALT_UNKNOWN_BOARD = 0xDEAD0001,
+};
+
 unsigned long __stack_chk_guard;
 void __stack_chk_fail(void)
 {
@@ -23,8 +28,6 @@ static void setup_lsperiph1_subs()
 	REG(LSP1_URB_PLL) = 0; // Turn PLL to bypass mode
 	REG(LSP1_UCG_CTRL4) = 0x2; // GPIO1_DBCLK CLK_EN
 	REG(LSP1_UCG_CTRL6) = 0x2; // UART_CLK CLK_EN
-
-	REG(LSP1_URB_GPIO1_V18) = 0x1;
 }
 
 static void setup_lsperiph0_subs()
@@ -54,8 +57,9 @@ static void init_hw()
  * Idle loop to prevent undefined behavior after main() returns.
  * Serves as a breakpoint target to return control to the MDB debugger.
  */
-__attribute__((noinline, noclone, noreturn, optimize("O0"))) void halt_forever()
+__attribute__((noinline, noclone, noreturn, optimize("O0"))) void halt_forever(enum halt_reason reason)
 {
+	(void)reason; // This is explicit use, to avoid optimizations.
 	while (1)
 		__asm__ volatile("nop" ::: "memory");
 }
@@ -67,8 +71,14 @@ int main()
 
 	const struct board_test_config *cfg = board_get_test_config(board_type);
 	if (!cfg) {
+		/*
+		 * Since UART0 is routed through GPIO1 and its operation voltage
+		 * is configured per board inside init_board(), UART0 might not
+		 * work here. Try printing anyway, and pass the error code to
+		 * the debugger via halt_forever().
+		 */
 		uart_printf(UART0, "ERROR: Unknown or missing board type!\n");
-		goto error_infitite_loop;
+		halt_forever(HALT_UNKNOWN_BOARD);
 	}
 
 	if (cfg->init_board)
@@ -76,8 +86,5 @@ int main()
 
 	tap_run(cfg->cases, cfg->cases_count);
 
-error_infitite_loop:
-	halt_forever();
-
-	return 0;
+	halt_forever(HALT_TEST_DONE);
 }
