@@ -52,6 +52,7 @@ enum cmd_ids {
 	CMD_I2C_DEV,
 	CMD_I2C_READ,
 	CMD_I2C_WRITE,
+	CMD_LSP1_VOLTAGE,
 };
 
 bool need_exit;
@@ -163,6 +164,15 @@ struct console_cmd console_cmd[] = {
 		.arg_min = 4,
 		.arg_max = 4,
 		.arg_types = { ARG_UINT, ARG_UINT, ARG_UINT, ARG_UINT },
+	},
+	{
+		.cmd_id = CMD_LSP1_VOLTAGE,
+		.cmd = "lsp1_voltage",
+		.help = "Set LSPERIPH1 working voltage: lsp1_voltage [3v3|1v8],"
+			" without an argument, prints the current lsp1_gpio1 voltage state",
+		.arg_min = 0,
+		.arg_max = 1,
+		.arg_types = { ARG_STR },
 	},
 };
 
@@ -694,6 +704,22 @@ void cmd_i2c_write(uint32_t addr, uint32_t regaddr, uint32_t alen, uint32_t size
 	uart_puts(UART0, "Done\n");
 }
 
+char *get_lsp1_voltage()
+{
+	uint8_t gpio1_v18 = REG(LSP1_URB_GPIO1_V18);
+	return gpio1_v18 ? "1v8" : "3v3";
+}
+
+void set_lsp1_voltage(char *arg)
+{
+	if (!strcmp(arg, "1v8"))
+		REG(LSP1_URB_GPIO1_V18) |= LSP1_URB_GPIO1_V18_V18;
+	else if (!strcmp(arg, "3v3"))
+		REG(LSP1_URB_GPIO1_V18) &= ~LSP1_URB_GPIO1_V18_V18;
+	else
+		uart_printf(UART0, "Error: Invalid argument!\n");
+}
+
 void console_run(struct console *console, struct console_cmd *cmd, struct console_arg *args,
 		 int argc)
 {
@@ -751,6 +777,12 @@ void console_run(struct console *console, struct console_cmd *cmd, struct consol
 		break;
 	case CMD_I2C_WRITE:
 		cmd_i2c_write(args[0].uint, args[1].uint, args[2].uint, args[3].uint);
+		break;
+	case CMD_LSP1_VOLTAGE:
+		if (argc == 0)
+			uart_printf(UART0, "%s\n", get_lsp1_voltage());
+		else
+			set_lsp1_voltage(args[0].str);
 		break;
 	default:
 		break;

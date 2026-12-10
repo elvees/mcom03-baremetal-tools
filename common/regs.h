@@ -168,6 +168,8 @@ static inline uint32_t c0_get(uint32_t reg, uint32_t sel)
 #define LSP1_URB_PAD_CTR(port, num)   (LSP1_URB + 0x20 + ((port) * 0x20) + ((num) * 0x4))
 #define LSP1_URB_GPIO1_V18	      (LSP1_URB + 0xa0)
 
+#define LSP1_URB_GPIO1_V18_V18 BIT(0)
+
 #define PORTA	       0
 #define PORTB	       1
 #define PORTC	       2
